@@ -15,7 +15,7 @@ How accurate is Wilks' chi-square approximation when the support of the generali
 | True scale $\sigma_0$ | 1 |
 | Confidence level | 95.00% |
 
-We use the convention $F_\theta(x)=\exp\{-(1+\gamma y)^{-1/\gamma}\}$ for $y=(x-\mu)/\sigma$ and $1+\gamma y>0$, with the Gumbel limit at zero shape.
+We use the convention $F_\theta(x)=\exp\\{-(1+\gamma y)^{-1/\gamma}\\}$ for $y=(x-\mu)/\sigma$ and $1+\gamma y>0$, with the Gumbel limit at zero shape.
 
 All four analyses use the same samples and full fits in $(\gamma,\mu,\sigma)$ order. Only the MLE Q–Q plots focus on the Gumbel case ($\gamma_0=0$). The MLE tables and the LAN figure cover all six shapes.
 

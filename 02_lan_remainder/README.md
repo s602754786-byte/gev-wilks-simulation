@@ -28,11 +28,11 @@ The score and theoretical information per observation are evaluated at the truth
 
 ![Six GEV shapes with signed LAN remainders at sample sizes 100, 1000 and 10000 and a dashed line at zero](LAN_Remainder_all_shapes.png)
 
-Each group contains 5,000 valid observations. All panels use the same vertical transformation $\operatorname{asinh}(R_n/0.1)$ with labels in original units. It keeps both the center and the extreme values visible. Jitter affects only horizontal positions.
+Each group contains 5,000 valid observations. All panels use the same vertical transformation $\mathrm{asinh}(R_n/0.1)$ with labels in original units. It keeps both the center and the extreme values visible. Jitter affects only horizontal positions.
 
 ## Main Findings
 
-- **Concentration.** For every shape, the fraction with $|R_n|>\epsilon$ decreased at both increases in sample size for each fixed $\epsilon$ in $\{0.1,0.5,1.0\}$. The median and 95th percentile of $|R_n|$ also decreased in every group.
+- **Concentration.** For every shape, the fraction with $|R_n|>\epsilon$ decreased at both increases in sample size for each fixed $\epsilon$ in $\\{0.1,0.5,1.0\\}$. The median and 95th percentile of $|R_n|$ also decreased in every group.
 - **Shape dependence.** At $\gamma_0=-0.25$, the 95th percentile of $|R_n|$ fell from 2.699 to 0.888 to 0.369. The proportion above 0.1 in absolute value fell from 69.82% to 44.26% to 21.72%. At $n=10{,}000$, the same proportion was 13.64% for shape 1.00 and 8.70% for shape 0.25. Shape −0.25 showed the slowest concentration over this grid.
 - **Asymmetry and extremes.** Signed medians ranged from 0.045 to 0.124 at $n=100$ and were all below 0.005 at $n=10{,}000$. At the largest sample size, one remainder at shape −0.25 was −12.044 even though the median absolute remainder was only 0.028.
 
