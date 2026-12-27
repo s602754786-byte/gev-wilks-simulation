@@ -1,10 +1,10 @@
-[← LAN remainder](../02_lan_remainder/README.md) · [Study overview](../README.md) · [Next · Profile likelihood →](../04_profile_likelihood/README.md)
+[← LAN remainder](../02_lan_remainder/README.md) · [Extended study overview](../README.md) · [Next · Profile likelihood →](../04_profile_likelihood/README.md)
 
 # 03 · Asymptotic Chi-square Distribution of the LRT
 
 ## Objective
 
-How well does Wilks' chi-square approximation describe a likelihood ratio test (LRT) of a fully specified GEV distribution?
+We extend the likelihood ratio test (LRT) experiment for a fully specified GEV distribution to $\gamma_0=-0.40$ and $\gamma_0=-0.60$. Comparison with the six baseline shapes assesses the chi-square approximation both near the regularity boundary and beyond it.
 
 ## Method
 
@@ -14,13 +14,13 @@ $$
 LR_n=2\big[\ell_n(\hat\theta_n)-\ell_n(\theta_0)\big]\xrightarrow{d}\chi^2_3.
 $$
 
-**Nonregular case.** At $\gamma_0=-0.60$, the full GEV family fails differentiability in quadratic mean. We compare the empirical distribution with the same $\chi^2_3$ reference used at the seven regular shapes. No Fisher information matrix enters the statistic.
+**Near and beyond the boundary.** At $\gamma_0=-0.40$, the regularity condition on the true shape holds, and slow convergence is expected. At $\gamma_0=-0.60$, the full GEV family fails differentiability in quadratic mean. We use $\chi^2_3$ as a common reference for the empirical distributions at all eight shapes. No Fisher information matrix enters the statistic, so the comparison remains possible in the nonregular case.
 
 Both log likelihoods are totals for the same sample. We reject when $LR_n$ exceeds the 95th percentile of $\chi^2_3$ (approximately 7.814728). The rejection proportion estimates the Type I error rate at nominal level 5.00%.
 
 ## Results
 
-The horizontal axis gives theoretical chi-square quantiles and the vertical axis gives ordered likelihood ratios. The red line is $y=x$. The tables use the full-precision cutoff and 5,000 valid statistics per entry. At a true rejection rate of 5.00%, the approximate pointwise 95.00% Monte Carlo range is 4.40%–5.60%.
+The figures and tables compare all eight shapes. The horizontal axis gives theoretical chi-square quantiles and the vertical axis gives ordered likelihood ratios. The red line is $y=x$. The tables use the full-precision cutoff and 5,000 valid statistics per entry. At a true rejection rate of 5.00%, the approximate pointwise 95.00% Monte Carlo range is 4.40%–5.60%.
 
 ### n = 100 · [CSV](Table_1_LRT_n100.csv)
 
@@ -72,8 +72,8 @@ The horizontal axis gives theoretical chi-square quantiles and the vertical axis
 
 ## Main Findings
 
-- **Regular shapes.** Nineteen of 21 rejection rates fell within 4.40%–5.60%. The two higher rates occurred at $n=100$ for shapes −0.40 (5.88%) and −0.25 (5.72%). At shape −0.40 the [squared-distance diagnostic](../01_mle_normality/README.md) exceeded the same cutoff in 20.72% of samples.
-- **Shape −0.60.** The test rejected 288, 258 and 283 times in 5,000 samples at the three increasing sample sizes. The corresponding rates were 5.76%, 5.16% and 5.66%. The first and last are slightly above the pointwise Monte Carlo range.
+- **Near-boundary comparison.** At −0.40, the rejection rates were 5.88%, 4.50% and 5.30% as sample size increased. Across the seven shapes above −1/2, 19 of 21 rates fell within 4.40%–5.60%. The two higher rates occurred at $n=100$ for shapes −0.40 (5.88%) and −0.25 (5.72%). At shape −0.40 the [squared-distance diagnostic](../01_mle_normality/README.md) exceeded the same cutoff in 20.72% of samples.
+- **Beyond the boundary (−0.60).** The test rejected 288, 258 and 283 times in 5,000 samples at the three increasing sample sizes. The corresponding rates were 5.76%, 5.16% and 5.66%. The first and last are slightly above the pointwise Monte Carlo range.
 - **Interpretation.** Most quantiles track the reference line even at −0.60, with more scatter in the upper tail. The three rates show no monotone trend. These finite samples cannot establish whether the limiting distribution at −0.60 is chi-square.
 
 ## Numerical Notes
