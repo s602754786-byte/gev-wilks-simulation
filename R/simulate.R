@@ -29,7 +29,7 @@ fit_sample <- function(seed,g,n) {
   fit$loglik_null <- -n*objective(c(g,0,0))$nll
   if (!is.finite(fit$loglik_mle) || !is.finite(fit$loglik_null) ||
       fit$loglik_mle<fit$loglik_null) stop("Invalid likelihood ordering")
-  S <- colSums(gev_score(x,truth(g)))/sqrt(n)
+  S <- if (g > -0.5) colSums(gev_score(x,truth(g)))/sqrt(n)
   list(fit=fit,S=S)
 }
 
@@ -45,6 +45,7 @@ fit_block <- function(cell,ids,starts,reps,workers,I) {
     vapply(rows,function(z) z$fit[[k]],rows[[1]]$fit[[k]]))
   names(columns) <- names(rows[[1]]$fit)
   f <- data.frame(simulation_id=(cell-1L)*reps+ids,cell=cell,id=ids,n=n,gamma0=g,columns)
+  if (!regular[cell]) return(list(fits=f,lan=NULL))
   S <- t(vapply(rows,"[[",numeric(3),"S"))
   h <- sqrt(n)*sweep(as.matrix(f[parameters]),2,truth(g),"-")
   remainder <- f$loglik_mle-f$loglik_null-rowSums(h*S)+.5*rowSums((h%*%I)*h)
@@ -93,12 +94,14 @@ apply_refinements <- function(study,lan,blocks) {
       i <- match(r$simulation_id[j],study$fits$simulation_id)
       b <- match(r$simulation_id[j],lan$simulation_id)
       f <- study$fits[i,]
-      stopifnot(is.finite(b),r$loglik_mle[j]>=f$loglik_mle,
+      stopifnot(is.finite(i),r$loglik_mle[j]>=f$loglik_mle,
                 all(c(r$gamma[j],r$mu[j],log(r$sigma[j]))>lower+1e-7),
                 all(c(r$gamma[j],r$mu[j],log(r$sigma[j]))<upper-1e-7))
       cols <- c(parameters,"loglik_mle","gradient")
       study$fits[i,cols] <- r[j,cols]
       study$fits$notes[i] <- "Full fit refined after profile check"
+      if (f$gamma0 <= -0.5) next
+      stopifnot(is.finite(b))
       h <- sqrt(f$n)*(unlist(r[j,parameters])-truth(f$gamma0))
       S <- unlist(lan[b,paste0("S_",parameters)])
       I <- study$theory[[shape_key(f$gamma0)]]$I
@@ -125,7 +128,8 @@ run_batches <- function(cells,phase,setup,study,workers) {
       } else {
         message(phase," cell ",cell,", replicates ",first,"-",max(ids))
         if (phase=="fits") {
-          value <- fit_block(cell,ids,seeds$starts,setup$reps,workers,study$theory[[shape_key(design$gamma0[cell])]]$I)
+          I <- if (regular[cell]) study$theory[[shape_key(design$gamma0[cell])]]$I
+          value <- fit_block(cell,ids,seeds$starts,setup$reps,workers,I)
         } else {
           f <- study$fits[(cell-1L)*setup$reps+ids,]
           stopifnot(all(f$cell==cell),identical(f$id,ids))
@@ -167,19 +171,19 @@ run_study <- function(selected,pilot,root,workers) {
     study <- readRDS(shared)
     lan <- readRDS(score_file)
     stopifnot(study$seed==seed,study$reps==reps,
-              identical(lan$simulation_id,study$fits$simulation_id))
+              identical(lan$simulation_id,study$fits$simulation_id[study$fits$gamma0 > -0.5]))
   } else {
     RNGkind("L'Ecuyer-CMRG","Inversion","Rejection")
     set.seed(764301L)
     v <- matrix(rnorm(300),ncol=3,byrow=TRUE,dimnames=list(NULL,parameters))
     study <- list(seed=seed,reps=reps,fits=NULL,
-                  theory=setNames(lapply(shapes,information),shape_key(shapes)),
+                  theory=setNames(lapply(regular_shapes,information),shape_key(regular_shapes)),
                   directions=v/sqrt(rowSums(v^2)),shown=1:6)
     missing <- seq_len(nrow(design))
     blocks <- run_batches(missing,"fits",setup,study,workers)
     study$fits <- combine_rows(lapply(blocks,"[[","fits"))
     lan <- combine_rows(lapply(blocks,"[[","lan"))
-    stopifnot(identical(study$fits$simulation_id,lan$simulation_id))
+    stopifnot(identical(lan$simulation_id,study$fits$simulation_id[study$fits$gamma0 > -0.5]))
     save_atomic(lan,score_file)
     save_atomic(study,shared)
     unlink(file.path(cache,names(blocks)))

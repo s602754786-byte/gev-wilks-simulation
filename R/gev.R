@@ -1,13 +1,16 @@
 # Parameters are always ordered as shape, location, scale, except inside nlminb.
 parameters <- c("gamma", "mu", "sigma")
-shapes <- c(-0.40, -0.25, 0, 0.25, 0.50, 0.75, 1)
+regular_shapes <- c(-0.40, -0.25, 0, 0.25, 0.50, 0.75, 1)
+shapes <- c(-0.60, regular_shapes)
 sizes <- c(100L, 1000L, 10000L)
-# Append cells 19--21 so that the original IDs and RNG streams stay fixed.
-design <- rbind(expand.grid(gamma0 = shapes[-1], n = sizes),
-                data.frame(gamma0 = shapes[1], n = sizes))
-cells_at <- function(n) {
+# Append cells 19--21 and 22--24 so that the original IDs and RNG streams stay fixed.
+design <- rbind(expand.grid(gamma0 = regular_shapes[-1], n = sizes),
+                data.frame(gamma0 = -0.40, n = sizes),
+                data.frame(gamma0 = -0.60, n = sizes))
+regular <- design$gamma0 > -0.5
+cells_at <- function(n, grid=shapes) {
   cells <- which(design$n==n)
-  cells[match(shapes,design$gamma0[cells])]
+  cells[match(grid,design$gamma0[cells])]
 }
 B <- 5000L
 truth <- function(g) setNames(c(g, 0, 1), parameters)
@@ -61,6 +64,7 @@ score_y <- function(y, g) {
 }
 
 information <- function(g) {
+  stopifnot(g > -0.5)
   # Integrate over the full real line. Beyond these floating point cutoffs
   # even the slowest relevant right tail decays as a polynomial times exp(-y/5).
   integral <- function(i, j) {

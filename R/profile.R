@@ -199,7 +199,7 @@ fit_profile <- function(x,k,target,estimate,ll0,check=FALSE) {
 }
 
 
-# Only needed if a constrained solution materially improves the saved maximum.
+# Recheck the full maximum if a constrained solution improves the saved value.
 refine_full <- function(x,p,original) {
   fit <- nlminb(p,function(v) original(v)$nll,function(v) original(v)$grad,
                 lower=lower,upper=upper,
@@ -207,6 +207,20 @@ refine_full <- function(x,p,original) {
   v <- original(fit$par)
   if (fit$convergence!=0L || !is.finite(v$nll) ||
       max(abs(v$grad))>1e-5 || !positive_curvature(fit$par,original)) return(NULL)
+  # nlminb can stop at the constrained start when the gain is very small.
+  # Try one full Newton step, accepting only a checked interior improvement.
+  if (all(fit$par==p)) {
+    d <- .Call("gev_derivatives",x,p)
+    H <- matrix(d[c(5,6,7,6,8,9,7,9,10)],3,3)
+    candidate <- tryCatch(p-solve(H,d[2:4]),error=function(e) NULL)
+    if (!is.null(candidate) && all(is.finite(candidate)) &&
+        all(candidate>lower+1e-7 & candidate<upper-1e-7)) {
+      w <- original(candidate)
+      if (is.finite(w$nll) && w$nll<v$nll && max(abs(w$grad))<max(abs(v$grad)) &&
+          positive_curvature(candidate,original))
+        return(list(p=candidate,ll=-length(x)*w$nll))
+    }
+  }
   list(p=fit$par,ll=-length(x)*v$nll)
 }
 
@@ -271,7 +285,7 @@ one_sample <- function(d,i,seed,target,pilot) {
       stopifnot(again$ok)
       if (again$ll>lp[k]) {
         fit[[k]] <- again
-        lp[k] <- again$ll
+        lp[k] <- -n*original(again$p)$nll
         gradient[k] <- again$gradient
         residual[k] <- again$residual
       }

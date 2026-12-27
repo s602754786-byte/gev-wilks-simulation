@@ -37,7 +37,16 @@ reproduce <- function(which_experiments,root="runs/rebuilt",data_dir="data") {
     dir.create(figures,recursive=TRUE,showWarnings=FALSE)
     scripts <- folder
     message("Rebuilding ",folder)
-    source(file.path(scripts,"results.R"),local=new.env(parent=environment()))
+    analysis <- new.env(parent=environment())
+    # Experiments 01 and 02 require finite information. Their archived
+    # sample IDs are a prefix of those used for likelihood inference.
+    if (i %in% 1:2) {
+      analysis$shapes <- regular_shapes
+      analysis$design <- design[regular,]
+      analysis$fits <- fits[regular[fits$cell],]
+      analysis$cells_at <- function(n) cells_at(n,regular_shapes)
+    }
+    source(file.path(scripts,"results.R"),local=analysis)
   }
 }
 

@@ -56,7 +56,8 @@ for (i in seq_along(shapes)) {
             abs(1-cdf(3)-1/values[[5]][i])<1e-12)
 }
 stopifnot(identical(f$simulation_id,seq_len(B*nrow(design))),identical(f$simulation_id,profiles$simulation_id),
-          identical(lan$simulation_id,f$simulation_id),
+          identical(lan$simulation_id,f$simulation_id[f$gamma0 > -0.5]),
+          identical(names(study$theory),shape_key(regular_shapes)),
           all(f$status=="ok"),all(f$sigma>0),all(f$gradient<=1e-5),!any(f$boundary),
           all(f$loglik_mle>=f$loglik_null),all(is.na(profiles$data$valid)==!ok),all(profiles$data$valid[ok]),
           all(profiles$data$converged[ok]),!any(profiles$data$corrected[ok]),
@@ -73,11 +74,14 @@ for (model in study$theory) {
             max(abs(solve(model$I)-model$Sigma))<1e-12)
 }
 
-read_rate <- function(folder,index,shape_index) {
+read_rate <- function(folder,index,g) {
   path <- list.files(folder,pattern=paste0("^Table_",index,"_"),full.names=TRUE)
   stopifnot(length(path)==1L)
   tab <- read.csv(path,colClasses="character",check.names=FALSE)
-  stopifnot(tab[shape_index,1]==sprintf("%.2f",shapes[shape_index]))
+  grid <- if (folder=="01_mle_normality") regular_shapes else shapes
+  shape_index <- match(g,grid)
+  stopifnot(!is.na(shape_index),nrow(tab)==length(grid)+1L,
+            all(tab[seq_along(grid),1]==sprintf("%.2f",grid)))
   # Match every published row to the CSV for this sample size.
   doc <- readLines(file.path(folder,"README.md"),encoding="UTF-8")
   start <- grep(paste0("](",basename(path),")"),doc,fixed=TRUE)
@@ -95,22 +99,25 @@ for (j in seq_len(nrow(design))) {
   keep <- f$cell==j
   b <- f[keep,]
   stopifnot(identical(b$id,1:5000),all(b$n==n),all(b$gamma0==g))
+  # Both likelihood diagnostics apply on either side of the DQM boundary.
+  check_rate <- function(folder,expected) {
+    actual <- read_rate(folder,match(n,sizes),g)
+    want <- ifelse(is.na(expected),"N/A",sprintf("%.2f%%",100*expected))
+    stopifnot(length(actual)==length(want),all(actual==want))
+  }
+  lr <- 2*(b$loglik_mle-b$loglik_null)
+  plr <- 2*(b$loglik_mle-profiles$data$lp[keep,])
+  check_rate("03_lrt_chi_square",mean(pchisq(lr,3)>.95))
+  check_rate("04_profile_likelihood",colMeans(pchisq(plr,1)<=.95))
+  if (!regular[j]) next
   model <- study$theory[[shape_key(g)]]
   est <- as.matrix(b[parameters])
   h <- sqrt(n)*sweep(est,2,truth(g),"-")
   distance <- mahalanobis(est,truth(g),model$Sigma/n)
   marginal <- sweep(h,2,sqrt(diag(model$Sigma)),"/")
   rates <- c(mean(pchisq(distance,3)>.95),colMeans(2*pnorm(-abs(marginal))<.05))
-  lr <- 2*(b$loglik_mle-b$loglik_null)
-  plr <- 2*(b$loglik_mle-profiles$data$lp[keep,])
-  expected <- list(rates,mean(pchisq(lr,3)>.95),colMeans(pchisq(plr,1)<=.95))
-  dirs <- c("01_mle_normality","03_lrt_chi_square","04_profile_likelihood")
-  for (k in 1:3) {
-    actual <- read_rate(dirs[k],match(n,sizes),match(g,shapes))
-    want <- ifelse(is.na(expected[[k]]),"N/A",sprintf("%.2f%%",100*expected[[k]]))
-    stopifnot(all(actual==want))
-  }
-  z <- lan[keep,]
+  check_rate("01_mle_normality",rates)
+  z <- lan[match(b$simulation_id,lan$simulation_id),]
   S <- as.matrix(z[paste0("S_",parameters)])
   remainder <- b$loglik_mle-b$loglik_null-rowSums(h*S)+distance/2
   stopifnot(max(abs(z$remainder-remainder))<1e-10)
@@ -126,4 +133,4 @@ for (j in seq_len(nrow(design))) {
     }
   }
 }
-message("Verified all 207 percentages, three N/A entries, seven information matrices, projection scaling and signed LAN remainders.")
+message("Verified all 222 percentages, six N/A entries, seven information matrices, projection scaling and signed LAN remainders.")

@@ -71,7 +71,7 @@ for (i in seq_along(samples)) {
   entry <- entry[order(match(entry$gamma0,shapes),match(entry$target,targets)),]
   rates <- matrix(entry$coverage_pct,ncol=5,byrow=TRUE)
   fmt <- function(v) ifelse(is.finite(v),sprintf("%.2f%%",v),"N/A")
-  tab <- data.frame(c(sprintf("%.2f",truth$Shape),"Theoretical"),
+  tab <- data.frame(c(sprintf("%.2f",truth$Shape),"Nominal"),
                     apply(rbind(rates,rep(100*confidence,5)),2,fmt))
   names(tab) <- headers
   path <- file.path(tables,sprintf("Table_%d_coverage_n%d.csv",i,samples[i]))
