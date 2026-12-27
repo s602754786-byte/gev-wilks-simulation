@@ -1,10 +1,10 @@
-[← LRT](../03_lrt_chi_square/README.md) · [Study overview](../README.md)
+[← LRT](../03_lrt_chi_square/README.md) · [Extended study overview](../README.md)
 
 # 04 · Coverage of Profile Likelihood Confidence Sets
 
 ## Objective
 
-How often does a nominal 95.00% profile likelihood confidence set contain the true value of a scalar GEV target? We study shape, location, scale and two quantities used in extreme-value analysis.
+We extend the profile likelihood coverage experiment to $\gamma_0=-0.40$ and $\gamma_0=-0.60$ to assess the sensitivity of nominal 95.00% confidence sets near and beyond the regularity boundary. The five targets remain the shape, location, scale, return level and return period from the baseline study.
 
 ## Method
 
@@ -17,7 +17,7 @@ $$
 
 Under regularity conditions, one scalar restriction gives a $\chi^2_1$ reference law. The set covers $\psi_0$ exactly when $LR_p(\psi_0)$ is at most the 95th percentile of $\chi^2_1$ (approximately 3.841459). Checking membership at the truth avoids computing interval endpoints. Each target has a separate confidence set. We did not examine Wald intervals or simultaneous coverage.
 
-At $\gamma_0=-0.60$ the usual regularity conditions fail. We use the same cutoff to measure the actual coverage of the nominal procedure for each applicable target. The calculation uses likelihoods alone.
+At $\gamma_0=-0.40$ the condition on the true shape holds. At $\gamma_0=-0.60$ the full GEV model fails the usual DQM condition. We use the same cutoff to measure the finite-sample coverage of the nominal procedure for each applicable target across all eight shapes. The calculation uses likelihoods alone.
 
 - **Shape, location or scale.** Fix only that coordinate and optimize the other two.
 - **Return level.** Fix the 0.99 quantile at $q_0=F_{\theta_0}^{-1}(0.99)$, corresponding to 100 observation periods.
@@ -75,8 +75,8 @@ Each percentage uses 5,000 valid fits. At true coverage 95.00%, the approximate 
 
 ## Main Findings
 
-- **Regular shapes.** Across the seven shapes above $-1/2$, coverage ranged from 94.10% to 95.72%. The minimum occurred for location at shape −0.25 and $n=100$.
-- **Shape −0.60.** At $n=100$, the shape and return level had the lowest coverage (92.82% and 93.06%). At $n=10{,}000$, coverage for shape, location and scale lay between 94.56% and 94.74%.
+- **Near-boundary comparison.** At −0.40, coverage for the four applicable targets ranged from 94.32% to 95.42%. Across the seven shapes above $-1/2$, coverage ranged from 94.10% to 95.72%. The minimum occurred for location at shape −0.25 and $n=100$.
+- **Beyond the boundary (−0.60).** At $n=100$, the shape and return level had the lowest coverage (92.82% and 93.06%). At $n=10{,}000$, coverage for shape, location and scale lay between 94.56% and 94.74%.
 - **Return level.** At −0.60, coverage of the 0.99 quantile increased from 93.06% to 94.12% to 94.14%. All three estimates fell below the lower pointwise benchmark of 94.40%. The observed shortfall does not determine the limiting coverage.
 
 ## Numerical Notes
