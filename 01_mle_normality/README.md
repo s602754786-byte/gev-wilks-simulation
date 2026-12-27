@@ -1,15 +1,17 @@
-[Study overview](../README.md) · [Next · LAN remainder →](../02_lan_remainder/README.md)
+[Extended study overview](../README.md) · [Next · LAN remainder →](../02_lan_remainder/README.md)
 
 # 01 · Asymptotic Normality of the MLE
 
 ## Objective
 
-Does the joint sampling distribution of the GEV estimator approach the normal law predicted by Bücher and Segers (2017)? For shape, location and scale in that order, the target is
+The extension adds $\gamma_0=-0.40$ to the six baseline shapes to assess how rapidly the joint sampling distribution of the GEV estimator approaches the normal law predicted by Bücher and Segers (2017, Proposition 3.3) near the regularity boundary. For shape, location and scale in that order, the target is
 
 $$
 T_n=\sqrt n(\hat\theta_n-\theta_0)\xrightarrow{d}N_3(0,\Sigma_0),
 \qquad \Sigma_0=I(\theta_0)^{-1}.
 $$
+
+The comparison covers seven shapes. At $\gamma_0=-0.60$, the theoretical Fisher information is not finite and the original standardization cannot be used. This case is therefore outside the scope of experiments 01 and 02.
 
 ## Method
 
@@ -21,7 +23,7 @@ For each of seven shapes and three sample sizes, we fit all three parameters to 
 
 ## Results
 
-Both figures use $\gamma_0=0$. Each row corresponds to a sample size. The red line is the identity line throughout.
+Both figures retain the Gumbel case ($\gamma_0=0$) from the baseline study. The tables compare all seven shapes, including the additional shape −0.40. Each row corresponds to a sample size. The red line is the identity line throughout.
 
 ### Margins and squared distance
 
@@ -76,8 +78,8 @@ The first column of rates uses the upper 5.00% tail of $\chi^2_3$. The other thr
 
 ## Main Findings
 
-- At $n=100$, the standardized shape estimate had the most frequent marginal exceedances for every shape. At $\gamma_0=-0.40$, its rate was 17.14%, compared with 6.16% for location and 5.76% for scale.
-- At $\gamma_0=-0.40$, squared-distance exceedances decreased from 20.72% to 10.34% to 7.72%. At $n=10{,}000$ the other six rates ranged from 4.74% to 5.56%. The shape margin at −0.40 also remained high at 7.94%.
+- **Near-boundary comparison.** At $\gamma_0=-0.40$, squared-distance exceedances decreased from 20.72% to 10.34% to 7.72%. At $n=10{,}000$ the six baseline rates ranged from 4.74% to 5.56%. The shape margin at −0.40 also remained high at 7.94%.
+- **Marginal behavior.** At $n=100$, the standardized shape estimate had the most frequent marginal exceedances for every shape. At $\gamma_0=-0.40$, its rate was 17.14%, compared with 6.16% for location and 5.76% for scale.
 - In the Gumbel plots, the lower shape tail and the upper distance tail deviate visibly at $n=100$. The six projections generally follow the line more closely at larger sizes. A finite set of directions and a distance distribution can support joint normality but cannot establish it.
 
 ## Numerical Notes
