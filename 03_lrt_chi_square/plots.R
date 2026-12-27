@@ -24,8 +24,8 @@ draw_qq <- function(groups, n, shapes, upper) {
     gap_y <- .79
     text(.18,h/2-.17,"Empirical quantiles",srt=90,cex=1.05,col=muted)
     text((w+.48)/2,.18,"Theoretical quantiles",cex=1.05,col=muted)
-    xs <- left+(0:5 %% 3)*(side+gap_x)
-    ys <- bottom+(1-0:5 %/% 3)*(side+gap_y)
+    xs <- left+c(0:3, .5+0:2)*(side+gap_x)
+    ys <- bottom+(1-0:6 %/% 4)*(side+gap_y)
     for (j in seq_along(groups)) {
       label <- bquote(gamma[0] == .(sprintf("%.2f",shapes[j])))
       text(xs[j]+side/2,ys[j]+side+.23,label,col=ink,cex=1.15)

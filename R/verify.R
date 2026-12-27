@@ -39,12 +39,29 @@ study <- readRDS("data/study.rds")
 f <- study$fits
 profiles <- readRDS("data/profiles.rds")
 lan <- readRDS("data/lan.rds")
-stopifnot(identical(f$simulation_id,1:90000),identical(f$simulation_id,profiles$simulation_id),
+ok <- matrix(TRUE,nrow(f),5)
+ok[,5] <- 1+3*f$gamma0>0
+# A return period beyond the endpoint is infinite, not a failed profile.
+values <- read.csv("04_profile_likelihood/True_values.csv",check.names=FALSE)
+stopifnot(identical(values[[1]],shapes), all(values[[2]]==0), all(values[[3]]==1),
+          all(is.infinite(values[[5]])==(1+3*shapes<=0)), all(values[[5]]>1),
+          identical(is.finite(values[[5]][match(f$gamma0,shapes)]),ok[,5]))
+for (i in seq_along(shapes)) {
+  g <- shapes[i]
+  cdf <- function(x) {
+    if (g<0 && x>=-1/g) return(1)
+    exp(-if (g==0) exp(-x) else (1+g*x)^(-1/g))
+  }
+  stopifnot(abs(cdf(values[[4]][i])-.99)<1e-12,
+            abs(1-cdf(3)-1/values[[5]][i])<1e-12)
+}
+stopifnot(identical(f$simulation_id,seq_len(B*nrow(design))),identical(f$simulation_id,profiles$simulation_id),
           identical(lan$simulation_id,f$simulation_id),
           all(f$status=="ok"),all(f$sigma>0),all(f$gradient<=1e-5),!any(f$boundary),
-          all(f$loglik_mle>=f$loglik_null),all(profiles$data$valid),
-          all(profiles$data$converged),!any(profiles$data$corrected),
-          all(profiles$data$lp>=f$loglik_null-1e-7),all(profiles$data$lp<=f$loglik_mle),
+          all(f$loglik_mle>=f$loglik_null),all(is.na(profiles$data$valid)==!ok),all(profiles$data$valid[ok]),
+          all(profiles$data$converged[ok]),!any(profiles$data$corrected[ok]),
+          all(is.na(profiles$data$lp)==!ok),all((profiles$data$lp>=f$loglik_null-1e-7)[ok]),
+          all((profiles$data$lp<=f$loglik_mle)[ok]),
           all(profiles$audit$max_residual<=1e-9))
 RNGkind("L'Ecuyer-CMRG","Inversion","Rejection")
 set.seed(764301L)
@@ -61,6 +78,14 @@ read_rate <- function(folder,index,shape_index) {
   stopifnot(length(path)==1L)
   tab <- read.csv(path,colClasses="character",check.names=FALSE)
   stopifnot(tab[shape_index,1]==sprintf("%.2f",shapes[shape_index]))
+  # Match every published row to the CSV for this sample size.
+  doc <- readLines(file.path(folder,"README.md"),encoding="UTF-8")
+  start <- grep(paste0("](",basename(path),")"),doc,fixed=TRUE)
+  stopifnot(length(start)==1L)
+  lines <- doc[seq_along(doc)>start & startsWith(doc,"| ")]
+  format_row <- function(x) paste0("| ",paste(x,collapse=" | ")," |")
+  stopifnot(lines[1]==format_row(names(tab)),
+            all(lines[seq_len(nrow(tab))+2L]==apply(tab,1,format_row)))
   unname(unlist(tab[shape_index,-1]))
 }
 
@@ -82,7 +107,8 @@ for (j in seq_len(nrow(design))) {
   dirs <- c("01_mle_normality","03_lrt_chi_square","04_profile_likelihood")
   for (k in 1:3) {
     actual <- read_rate(dirs[k],match(n,sizes),match(g,shapes))
-    stopifnot(all(actual==sprintf("%.2f%%",100*expected[[k]])))
+    want <- ifelse(is.na(expected[[k]]),"N/A",sprintf("%.2f%%",100*expected[[k]]))
+    stopifnot(all(actual==want))
   }
   z <- lan[keep,]
   S <- as.matrix(z[paste0("S_",parameters)])
@@ -100,4 +126,4 @@ for (j in seq_len(nrow(design))) {
     }
   }
 }
-message("Verified all 180 main percentages, six information matrices, projection scaling and signed LAN remainders.")
+message("Verified all 207 percentages, three N/A entries, seven information matrices, projection scaling and signed LAN remainders.")

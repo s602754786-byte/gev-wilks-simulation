@@ -12,7 +12,7 @@ results <- lapply(seq_len(nrow(design)),function(j) {
 checks <- do.call(rbind,lapply(results,"[[","diagnostic"))
 write.csv(checks,file.path(diagnostics,"mle.csv"),row.names=FALSE)
 for (i in seq_along(sizes)) {
-  tab <- make_table(results[design$n==sizes[i]])
+  tab <- make_table(results[cells_at(sizes[i])])
   write_table(tab,file.path(tables,sprintf("Table_%d_n%d.csv",i,sizes[i])))
 }
 index <- which(design$gamma0==0)

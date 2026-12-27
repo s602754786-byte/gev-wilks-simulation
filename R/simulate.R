@@ -69,13 +69,43 @@ profile_block <- function(f,starts,workers,pilot) {
                              mc.cores=workers,mc.set.seed=FALSE)
   check_workers(rows)
   block <- collect_batch(f,ids,rows,target,pilot)
-  if (any(block$info$updated) || !all(block$data$valid)) {
-    bad <- which(block$info$updated | rowSums(!block$data$valid)>0)
-    stop("Review changed maximum or invalid profile at ID ",
+  active <- if (is.finite(target$period)) 1:5 else 1:4
+  valid <- block$data$valid[,active,drop=FALSE]
+  if (!all(valid)) {
+    bad <- which(rowSums(!valid)>0)
+    stop("Review invalid profile at ID ",
          paste(f$simulation_id[bad],collapse=", "),". The batch was not committed.")
   }
   block$data$LR <- block$data$covered <- NULL
-  list(data=block$data,stats=block$stats)
+  idx <- which(block$info$updated)
+  revised <- block$info[idx,c("simulation_id",parameters,"loglik_mle")]
+  revised$gradient <- vapply(rows[idx],"[[",0.0,"full_gradient")
+  list(data=block$data,stats=block$stats,revised=revised)
+}
+
+# Propagate a better full maximum to the common fit and signed LAN error.
+# Scores at the truth and the observations are unchanged.
+apply_refinements <- function(study,lan,blocks) {
+  for (block in blocks) {
+    r <- block$revised
+    if (is.null(r) || !nrow(r)) next
+    for (j in seq_len(nrow(r))) {
+      i <- match(r$simulation_id[j],study$fits$simulation_id)
+      b <- match(r$simulation_id[j],lan$simulation_id)
+      f <- study$fits[i,]
+      stopifnot(is.finite(b),r$loglik_mle[j]>=f$loglik_mle,
+                all(c(r$gamma[j],r$mu[j],log(r$sigma[j]))>lower+1e-7),
+                all(c(r$gamma[j],r$mu[j],log(r$sigma[j]))<upper-1e-7))
+      cols <- c(parameters,"loglik_mle","gradient")
+      study$fits[i,cols] <- r[j,cols]
+      study$fits$notes[i] <- "Full fit refined after profile check"
+      h <- sqrt(f$n)*(unlist(r[j,parameters])-truth(f$gamma0))
+      S <- unlist(lan[b,paste0("S_",parameters)])
+      I <- study$theory[[shape_key(f$gamma0)]]$I
+      lan$remainder[b] <- r$loglik_mle[j]-f$loglik_null-sum(h*S)+.5*sum(h*(I%*%h))
+    }
+  }
+  list(study=study,lan=lan)
 }
 
 run_batches <- function(cells,phase,setup,study,workers) {
@@ -157,6 +187,11 @@ run_study <- function(selected,pilot,root,workers) {
   if (4L %in% selected && !file.exists(profile_file)) {
     compile_kernel()
     blocks <- run_batches(seq_len(nrow(design)),"profiles",setup,study,workers)
+    updated <- apply_refinements(study,lan,blocks)
+    study <- updated$study
+    lan <- updated$lan
+    save_atomic(lan,score_file)
+    save_atomic(study,shared)
     keys <- names(blocks[[1]]$data)
     values <- lapply(keys,function(k) do.call(rbind,unname(lapply(blocks,function(b) b$data[[k]]))))
     names(values) <- keys

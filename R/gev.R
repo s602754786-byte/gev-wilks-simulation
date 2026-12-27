@@ -1,8 +1,14 @@
 # Parameters are always ordered as shape, location, scale, except inside nlminb.
 parameters <- c("gamma", "mu", "sigma")
-shapes <- c(-0.25, 0, 0.25, 0.50, 0.75, 1)
+shapes <- c(-0.40, -0.25, 0, 0.25, 0.50, 0.75, 1)
 sizes <- c(100L, 1000L, 10000L)
-design <- expand.grid(gamma0 = shapes, n = sizes)
+# Append cells 19--21 so that the original IDs and RNG streams stay fixed.
+design <- rbind(expand.grid(gamma0 = shapes[-1], n = sizes),
+                data.frame(gamma0 = shapes[1], n = sizes))
+cells_at <- function(n) {
+  cells <- which(design$n==n)
+  cells[match(shapes,design$gamma0[cells])]
+}
 B <- 5000L
 truth <- function(g) setNames(c(g, 0, 1), parameters)
 shape_key <- function(g) sprintf("%.2f", g)
@@ -56,7 +62,7 @@ score_y <- function(y, g) {
 
 information <- function(g) {
   # Integrate over the full real line. Beyond these floating point cutoffs
-  # even the slowest relevant right tail decays as a polynomial times exp(-y/2).
+  # even the slowest relevant right tail decays as a polynomial times exp(-y/5).
   integral <- function(i, j) {
     integrand <- function(y) {
       ans <- numeric(length(y))
@@ -82,7 +88,7 @@ information <- function(g) {
 }
 
 # Average negative log likelihood and its gradient in (gamma, mu, log sigma).
-# This extends the project's cached nlminb objective to all six shapes.
+# This extends the project's cached nlminb objective to all shapes.
 likelihood <- function(x) {
   previous <- NULL
   value <- NULL

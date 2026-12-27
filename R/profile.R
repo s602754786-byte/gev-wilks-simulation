@@ -18,10 +18,17 @@ compile_kernel <- function() {
 
 # Quantile q at Gumbel coordinate y. The same mapping fixes F(3) for the period.
 target_values <- function(g) {
-  w <- if (g==0) threshold else log1p(g*threshold)/g
-  period <- 1/(-expm1(-exp(-w)))
-  period_y <- -log(-log1p(-1/period))
-  stopifnot(abs(period_y-w)<1e-12)
+  # At or above a finite upper endpoint T is infinite. There is no
+  # regular scalar quantile constraint for a chi-square(1) inversion.
+  if (g<0 && 1+g*threshold<=0) {
+    period <- Inf
+    period_y <- NA_real_
+  } else {
+    w <- if (g==0) threshold else log1p(g*threshold)/g
+    period <- 1/(-expm1(-exp(-w)))
+    period_y <- -log(-log1p(-1/period))
+    stopifnot(abs(period_y-w)<1e-12)
+  }
   list(g=g, p0=c(g,0,0), q=c(gev_transform(level_y,g),threshold),
        y=c(level_y,period_y), period=period)
 }
@@ -215,10 +222,11 @@ one_sample <- function(d,i,seed,target,pilot) {
   delta <- max(abs(c(ll+n*original(mle)$nll,ll0+n*original(target$p0)$nll)))
   if (!is.finite(delta) || delta>1e-8)
     stop("Replayed likelihood mismatch at simulation ",i)
-  timings <- numeric(5)
+  active <- if (is.finite(target$period)) 1:5 else 1:4
+  timings <- numeric(length(active))
   checked <- pilot && d$id[i]==1L
-  fit <- vector("list",5)
-  for (k in 1:5) {
+  fit <- vector("list",length(active))
+  for (k in active) {
     if (pilot) tick <- proc.time()[3]
     fit[[k]] <- fit_profile(x,k,target,mle,ll0,check=checked)
     if (pilot) timings[k] <- unname(proc.time()[3]-tick)
@@ -236,8 +244,7 @@ one_sample <- function(d,i,seed,target,pilot) {
   if (any(negative)) {
     # Re-evaluate the offending totals with the same summation as the archived fit.
     for (k in which(negative)) lp[k] <- -n*original(fit[[k]]$p)$nll
-    tol <- 256*.Machine$double.eps*(1+abs(ll))
-    for (k in which(ok & lp>ll+tol)) {
+    for (k in which(ok & lp>ll)) {
       refit <- refit+1L
       better <- refine_full(x,fit[[k]]$p,original)
       if (!is.null(better) && better$ll>ll) {
@@ -257,9 +264,22 @@ one_sample <- function(d,i,seed,target,pilot) {
       }
     }
   }
-  # All five differences use the final, common unrestricted log likelihood.
+  if (changed) {
+    # Verify a refined maximum against a fresh constrained fit for every target.
+    for (k in active) {
+      again <- fit_profile(x,k,target,mle,ll0,check=TRUE)
+      stopifnot(again$ok)
+      if (again$ll>lp[k]) {
+        fit[[k]] <- again
+        lp[k] <- again$ll
+        gradient[k] <- again$gradient
+        residual[k] <- again$residual
+      }
+    }
+  }
+  # All applicable differences use the final, common unrestricted log likelihood.
   LR <- 2*(ll-lp)
-  corrected <- rep(FALSE,5)
+  corrected <- rep(FALSE,length(active))
   for (k in which(ok & LR<0)) {
     scale_tol <- 512*.Machine$double.eps*(1+abs(ll))
     if (abs(LR[k])<=scale_tol && max(abs(fit[[k]]$p-mle))<=1e-5) {
@@ -282,16 +302,18 @@ one_sample <- function(d,i,seed,target,pilot) {
        attempts=attempts,notes=notes,initial=initial,corrected=corrected,
        gradient=gradient,residual=residual,timings=timings,
        below=vapply(fit,function(z) isTRUE(z$p[1]<=-.5),TRUE),
+       full_gradient=if (changed) max(abs(original(mle)$grad)) else NA_real_,
        full=c(mle[1:2],exp(mle[3]),ll),refit=refit,changed=changed,delta=delta,
        cross_error=max(difference))
 }
 
 collect_batch <- function(d,idx,rows,target,pilot) {
+  active <- if (is.finite(target$period)) 1:5 else 1:4
   stopifnot(length(rows)==length(idx), all(vapply(rows,function(z) is.list(z) &&
-            length(z$LR)==5L,TRUE)))
+            length(z$LR)==length(active),TRUE)))
   extract <- function(key) {
     x <- t(vapply(rows,"[[",rows[[1]][[key]],key))
-    colnames(x) <- targets
+    colnames(x) <- targets[active]
     x
   }
   info <- d[idx,c("simulation_id","cell","id","n","gamma0","mu0","sigma0",
@@ -306,7 +328,10 @@ collect_batch <- function(d,idx,rows,target,pilot) {
   }
   core <- c("lp","LR","valid","covered","converged","attempts","notes","initial","corrected","below")
   data <- setNames(lapply(core,extract),core)
-  stats <- data.frame(cell=info$cell[1],target=targets,
+  # Keep a rectangular archive. Structural NAs are distinct from failed fits.
+  if (length(active)<length(targets))
+    data <- lapply(data,function(x) cbind(x,return_period=NA))
+  stats <- data.frame(cell=info$cell[1],target=targets[active],
                       max_gradient=apply(extract("gradient"),2,max,na.rm=TRUE),
                       max_residual=apply(extract("residual"),2,max,na.rm=TRUE),
                       replay_delta=max(vapply(rows,"[[",0.0,"delta")),

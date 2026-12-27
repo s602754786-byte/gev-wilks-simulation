@@ -13,8 +13,8 @@ blue <- adjustcolor("#156787",alpha.f=.40)
 red <- "#C34D32"
 
 draw <- function(width,height) {
-  w <- 13.6
-  h <- 10
+  w <- width
+  h <- height
   par(mar=rep(0,4),xaxs="i",yaxs="i",fg=ink,col.axis=muted)
   plot.new()
   plot.window(c(0,w),c(0,h))
@@ -25,14 +25,14 @@ draw <- function(width,height) {
        adj=0,cex=.98,col=muted)
   segments(.28,9.09,w-.28,9.09,col="#D7E2E8",lwd=1.3)
   text(.17,4.76,"LAN remainder",srt=90,cex=1.11,col=ink)
-  text(6.96,.21,"Sample size n",cex=1.11,col=ink)
-  left <- .95+(0:5 %% 3)*4.34
-  bottom <- .78+(1-0:5 %/% 3)*4.27
-  for (j in 1:6) {
+  text(w/2+.16,.21,"Sample size n",cex=1.11,col=ink)
+  left <- .95+c(0:3, .5+0:2)*4.34
+  bottom <- .78+(1-0:6 %/% 4)*4.27
+  for (j in seq_along(shapes)) {
     title <- bquote(gamma[0] == .(sprintf("%.2f",shapes[j])))
     text(left[j]+1.845,bottom[j]+3.78,title,col=ink,cex=1.18)
   }
-  for (j in 1:6) {
+  for (j in seq_along(shapes)) {
     idx <- which(d$gamma0==shapes[j])
     stopifnot(length(idx)==3L*reps,all(abs(y[idx])<lim))
     par(fig=c(left[j]/w,(left[j]+3.69)/w,bottom[j]/h,(bottom[j]+3.50)/h),
@@ -48,4 +48,4 @@ draw <- function(width,height) {
   }
 }
 
-render(file.path(figures,"LAN_Remainder_all_shapes"),13.6,10,draw,dpi=360)
+render(file.path(figures,"LAN_Remainder_all_shapes"),17.94,10,draw,dpi=320)

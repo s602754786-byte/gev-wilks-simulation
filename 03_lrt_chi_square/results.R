@@ -12,12 +12,12 @@ checks <- data.frame(design,valid=lengths(groups),failed=reps-lengths(groups),
 write.csv(checks,file.path(diagnostics,"lrt.csv"),row.names=FALSE)
 for (i in seq_along(sizes)) {
   n <- sizes[i]
-  rows <- which(design$n==n)
+  rows <- cells_at(n)
   stopifnot(identical(design$gamma0[rows],shapes))
   rates <- hits[rows]/lengths(groups)[rows]
   tab <- data.frame("Shape parameter γ₀"=c(sprintf("%.2f",shapes),"Theoretical"),
                     "LR > 7.8147"=sprintf("%.2f%%",100*c(rates,.05)),check.names=FALSE)
   write_table(tab,file.path(tables,sprintf("Table_%d_LRT_n%d.csv",i,n)))
   stem <- file.path(figures,sprintf("Figure_%d_LRT_n%d",i,n))
-  render(stem,11.35,8.96,draw_qq(panels[rows],n,shapes,axis_max))
+  render(stem,14.9,8.96,draw_qq(panels[rows],n,shapes,axis_max))
 }
