@@ -1,46 +1,59 @@
-# A Monte Carlo Study of Wilks' Theorem for the Generalized Extreme Value Distribution
+# Extended Simulation Study of Wilks' Theorem for the Generalized Extreme Value Distribution
 
 ## Research Objective
 
-How accurate is Wilks' chi-square approximation when the support of the generalized extreme value (GEV) distribution depends on the parameters? This study follows the maximum likelihood estimator (MLE) from its sampling distribution through the local asymptotic normality (LAN) expansion to likelihood ratio tests and profile likelihood confidence sets.
+This extended study examines the sensitivity of likelihood-based inference to the shape parameter of the generalized extreme value (GEV) distribution near and beyond the regularity boundary at $\gamma_0=-1/2$. It supplements the [original six-shape simulation study on the main branch](https://github.com/s602754786-byte/gev-wilks-simulation/tree/main).
+
+- **Near the boundary ($\gamma_0=-0.40$).** This value lies in the difficult range $-1/2<\gamma_0\leq-1/3$ discussed by Bücher and Segers (2017). We repeat all four experiments to examine the expected slow convergence.
+- **Beyond the boundary ($\gamma_0=-0.60$).** Differentiability in quadratic mean (DQM) fails for the full three-parameter model, and the score-based Fisher information is no longer a finite matrix. We examine the finite-sample behavior of the likelihood ratio and profile likelihood using the usual chi-square cutoffs as reference benchmarks.
+
+The baseline settings and methods are retained, and the additional results are presented alongside them so that the effect of the shape parameter can be assessed directly.
 
 ## Simulation Design
 
 | Setting | Values |
 | --- | --- |
 | Sample size $n$ | 100, 1,000, 10,000 |
-| Independent replications | 5,000 per setting, 120,000 samples in total |
-| True shape $\gamma_0$ (01–04) | −0.40, −0.25, 0, 0.25, 0.50, 0.75, 1.00 |
-| Additional shape (03–04 only) | −0.60 (nonregular) |
+| Independent replications | 5,000 per shape and sample size |
+| Baseline shapes | −0.25, 0, 0.25, 0.50, 0.75, 1.00 |
+| Additional shapes | −0.40 and −0.60 |
 | True location $\mu_0$ | 0 |
 | True scale $\sigma_0$ | 1 |
 | Confidence level | 95.00% |
 
-We use the convention $F_\theta(x)=\exp\\{-(1+\gamma y)^{-1/\gamma}\\}$ for $y=(x-\mu)/\sigma$ and $1+\gamma y>0$, with the Gumbel limit at zero shape.
+For $y=(x-\mu)/\sigma$ and $1+\gamma y>0$, the GEV distribution function is $F_\theta(x)=\exp\left[-(1+\gamma y)^{-1/\gamma}\right]$, with the Gumbel limit at zero shape.
 
-All four analyses share 105,000 samples and full fits in $(\gamma,\mu,\sigma)$ order for the seven shapes above $-1/2$. The MLE Q–Q plots focus on the Gumbel case ($\gamma_0=0$).
+### Scope of the extension
 
-**Crossing the regularity boundary.** Experiments 03 and 04 share another 15,000 samples at $\gamma_0=-0.60$. Here the model fails differentiability in quadratic mean and the Fisher information is not finite (Bücher and Segers, 2017, Proposition 3.2). We can still compute likelihood ratios. The usual chi-square cutoffs serve as benchmarks without assuming Wilks' theorem applies.
+| Experiment | Baseline six shapes | −0.40 | −0.60 | Full comparison |
+| --- | --- | --- | --- | --- |
+| [01 · MLE Normality](01_mle_normality/README.md) | Included | Included | — | Seven shapes |
+| [02 · LAN Remainder](02_lan_remainder/README.md) | Included | Included | — | Seven shapes |
+| [03 · LRT](03_lrt_chi_square/README.md) | Included | Included | Included | Eight shapes |
+| [04 · Profile Likelihood](04_profile_likelihood/README.md) | Included | Included | Included | Eight shapes |
 
-## Overview of Experiments
+Each additional shape contributes 15,000 independent samples to the baseline of 90,000. Experiments 01 and 02 use the 105,000 samples at the seven shapes above $-1/2$. Experiments 03 and 04 use all 120,000 samples. The same full fit in $(\gamma,\mu,\sigma)$ order is shared by the applicable analyses.
 
-| Experiment | Research question | Reference target |
-| --- | --- | --- |
-| [01 · MLE Normality](01_mle_normality/README.md) | Does the scaled estimation error approach the predicted joint normal law? | Trivariate normality |
-| [02 · LAN Remainder](02_lan_remainder/README.md) | Does the quadratic approximation error at the fitted point vanish in probability? | $R_n \xrightarrow{P} 0$ |
-| [03 · LRT](03_lrt_chi_square/README.md) | How well does the chi-square law describe the likelihood ratio under a point null? | $\chi^2_3$ |
-| [04 · Profile Likelihood](04_profile_likelihood/README.md) | How often does each scalar confidence set contain its true value? | 95.00% coverage |
+Experiments 01 and 02 retain their original definitions, which require finite theoretical Fisher information at the truth. Consequently, they omit −0.60. The likelihood-based statistics in experiments 03 and 04 remain computable there, although their usual chi-square calibration has no justification from the regular-case theorem. At both additional shapes, the return period at threshold 3 is infinite, so its profile coverage is reported as N/A.
 
-**MLE behavior → LAN at the MLE → Wilks' theorem → likelihood-based inference.** This sequence organizes the numerical evidence. Each theoretical step requires its own justification.
+## Comparison of Results
 
-## Main Findings
+Each experiment page contains the complete figures, tables and interpretation across all applicable shapes. The table below highlights selected diagnostics at the two additional shapes.
 
-- **MLE.** At shape −0.40, the squared Mahalanobis distance exceeded the 95th percentile of $\chi^2_3$ in 20.72%, 10.34% and 7.72% of samples as $n$ increased.
-- **LAN.** Remainders concentrated toward zero most slowly at shape −0.40. At $n=10{,}000$, 47.04% still had $|R_n|>0.1$, compared with 8.70%–21.72% for the other shapes.
-- **LRT.** Rejection rates ranged from 4.50% to 5.88% across all eight shapes. At shape −0.60 the rates were 5.76%, 5.16% and 5.66% in increasing order of sample size.
-- **Profiles.** At shape −0.60, coverage of the 0.99 quantile was 93.06%, 94.12% and 94.14%. The return period at threshold 3 is infinite at shapes −0.60 and −0.40.
+| Diagnostic | Shape | $n=100$ | $n=1{,}000$ | $n=10{,}000$ |
+| --- | ---: | ---: | ---: | ---: |
+| MLE squared-distance exceedance (reference 5.00%) | −0.40 | 20.72% | 10.34% | 7.72% |
+| LAN remainder, $\lvert R_n\rvert>0.1$ | −0.40 | 78.66% | 61.92% | 47.04% |
+| LRT rejection (nominal 5.00%) | −0.40 | 5.88% | 4.50% | 5.30% |
+| LRT rejection (nominal 5.00%) | −0.60 | 5.76% | 5.16% | 5.66% |
+| Return-level coverage (nominal 95.00%) | −0.40 | 94.32% | 95.08% | 95.02% |
+| Return-level coverage (nominal 95.00%) | −0.60 | 93.06% | 94.12% | 94.14% |
 
-All 120,000 full fits and 570,000 applicable constrained fits passed the numerical checks. The [fitting rule](01_mle_normality/README.md#numerical-notes) selects a local maximum. The simulations cannot establish global optimality or prove the limiting results.
+**Near the boundary.** At −0.40, the MLE and LAN diagnostics approach their theoretical targets more slowly than at the baseline shapes. Even at $n=10{,}000$, the squared-distance exceedance rate is 7.72%, and 47.04% of LAN remainders exceed 0.1 in absolute value, compared with 8.70%–21.72% at the six baseline shapes. The nominal LRT and profile coverage nevertheless remain broadly close to their reference levels.
+
+**Beyond the boundary.** At −0.60, the LRT rejection rates remain close to 5.00% over the sample sizes studied. Profile coverage for the 0.99 quantile is below 95.00% at all three sample sizes. The results describe finite-sample performance and do not determine the nonregular limiting distributions.
+
+All 120,000 full fits and 570,000 applicable constrained fits passed the numerical checks. The [fitting rule](01_mle_normality/README.md#numerical-notes) selects a numerically checked local maximum. The simulations cannot establish global optimality or prove the limiting results.
 
 ## Reproduction
 
